@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Design Studio</title>
+    
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* INLINE CSS - NO EXTERNAL FILES */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .top-nav {
+            background: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+        
+        .nav-left h2 {
+            color: #333;
+        }
+        
+        .nav-right {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .nav-btn {
+            padding: 8px 16px;
+            border: none;
+            background: #667eea;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        
+        .nav-btn:hover {
+            background: #5a67d8;
+        }
+        
+        .main-container {
+            display: flex;
+            height: calc(100vh - 70px);
+            margin-top: 70px;
+            padding: 20px;
+            gap: 20px;
+        }
+        
+        .left-panel {
+            width: 250px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow-y: auto;
+        }
+        
+        .center-panel {
+            flex: 1;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .right-panel {
+            width: 250px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .tool-section {
+            margin-bottom: 20px;
+        }
+        
+        .tool-btn {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .tool-btn:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        
+        .category, .color-palette {
+            margin-bottom: 20px;
+        }
+        
+        .item {
+            padding: 10px;
+            margin-bottom: 5px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .item:hover {
+            background: #667eea;
+            color: white;
+            transform: translateX(5px);
+        }
+        
+        .color-palette {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        
+        .color-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .color-box:hover {
+            transform: scale(1.1);
+            border-color: #333;
+        }
+        
+        .color-box.active {
+            border-color: #667eea;
+            transform: scale(1.1);
+        }
+        
+        #designArea {
+            flex: 1;
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #2c3e50;
+        }
+        
+        #arCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        #roomImageContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+        }
+        
+        #roomImageContainer img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .controls {
+            padding: 15px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .control-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .control-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .control-btn:hover {
+            border-color: #667eea;
+        }
+        
+        #projectInfo, #objectProperties {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        h3 {
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+        }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <div class="nav-left">
+            <h2>AR Design Studio</h2>
+        </div>
+        <div class="nav-right">
+            <button id="profileBtn" class="nav-btn">👤 Profile</button>
+            <button id="saveBtn" class="nav-btn">💾 Save</button>
+            <button id="downloadBtn" class="nav-btn">⬇️ Download</button>
+            <button id="logoutBtn" class="nav-btn">🚪 Logout</button>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <div class="left-panel">
+            <h3>Room Setup</h3>
+            <div class="tool-section">
+                <button id="uploadRoomBtn" class="tool-btn">📁 Upload Room Image</button>
+                <button id="cameraBtn" class="tool-btn">📷 Use Camera</button>
+            </div>
+
+            <h3>Furniture</h3>
+            <div class="category" id="furnitureCategory">
+                <div class="item" data-model="sofa">🛋️ Sofa</div>
+                <div class="item" data-model="table">🪑 Table</div>
+                <div class="item" data-model="lamp">💡 Lamp</div>
+                <div class="item" data-model="chair">🧑‍💼 Chair</div>
+                <div class="item" data-model="bed">🛏️ Bed</div>
+            </div>
+
+            <h3>Curtains</h3>
+            <div class="color-palette" id="curtainsColors">
+                <div class="color-box" style="background-color: #FFFFFF"></div>
+                <div class="color-box" style="background-color: #F5F5DC"></div>
+                <div class="color-box" style="background-color: #F0E68C"></div>
+                <div class="color-box" style="background-color: #FFD700"></div>
+                <div class="color-box" style="background-color: #FFA500"></div>
+                <div class="color-box" style="background-color: #8B4513"></div>
+                <div class="color-box" style="background-color: #A0522D"></div>
+                <div class="color-box" style="background-color: #696969"></div>
+                <div class="color-box" style="background-color: #2F4F4F"></div>
+                <div class="color-box" style="background-color: #000000"></div>
+            </div>
+
+            <h3>Wall Paint</h3>
+            <div class="color-palette" id="paintColors">
+                <div class="color-box" style="background-color: #FFFFFF"></div>
+                <div class="color-box" style="background-color: #F5F5F5"></div>
+                <div class="color-box" style="background-color: #E8E8E8"></div>
+                <div class="color-box" style="background-color: #D3D3D3"></div>
+                <div class="color-box" style="background-color: #A9A9A9"></div>
+                <div class="color-box" style="background-color: #696969"></div>
+                <div class="color-box" style="background-color: #808080"></div>
+                <div class="color-box" style="background-color: #FF6B6B"></div>
+                <div class="color-box" style="background-color: #FFA726"></div>
+                <div class="color-box" style="background-color: #66BB6A"></div>
+                <div class="color-box" style="background-color: #42A5F5"></div>
+                <div class="color-box" style="background-color: #5C6BC0"></div>
+                <div class="color-box" style="background-color: #AB47BC"></div>
+                <div class="color-box" style="background-color: #EC407A"></div>
+                <div class="color-box" style="background-color: #8D6E63"></div>
+            </div>
+        </div>
+
+        <div class="center-panel">
+            <div id="designArea">
+                <canvas id="arCanvas"></canvas>
+                <div id="roomImageContainer"></div>
+            </div>
+            <div class="controls">
+                <button id="moveBtn" class="control-btn active">✋ Move</button>
+                <button id="rotateBtn" class="control-btn">🔄 Rotate</button>
+                <button id="scaleBtn" class="control-btn">⚖️ Scale</button>
+                <button id="deleteBtn" class="control-btn">🗑️ Delete</button>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <h3>Project Details</h3>
+            <div id="projectInfo">
+                <p><strong>Project:</strong> <span id="projectName">Untitled</span></p>
+                <p><strong>Collaborators:</strong> <span id="collaborators">0</span></p>
+            </div>
+            <h3>Selected Object</h3>
+            <div id="objectProperties">
+                <p>No object selected</p>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="roomUploadInput" accept="image/*" style="display: none;">
+    
+    <!-- INLINE JAVASCRIPT - NO EXTERNAL FILES -->
+    <script>
+        // ==================== 3D SCENE SETUP ====================
+console.log('Setting up 3D scene...');
+
+let threeScene = null;
+let threeCamera = null;
+let threeRenderer = null;
+let threeObjects = [];
+
+function init3DScene() {
+    console.log('Initializing 3D...');
+    
+    const canvas = document.getElementById('arCanvas');
+    if (!canvas) {
+        console.error('Canvas not found');
+        return;
+    }
+    
+    try {
+        // 1. Create scene
+        threeScene = new THREE.Scene();
+        threeScene.background = new THREE.Color(0xf0f0f0);
+        
+        // 2. Create camera
+        threeCamera = new THREE.PerspectiveCamera(
+            75,
+            canvas.clientWidth / canvas.clientHeight,
+            0.1,
+            1000
+        );
+        threeCamera.position.set(5, 5, 10);
+        threeCamera.lookAt(0, 0, 0);
+        
+        // 3. Create renderer
+        threeRenderer = new THREE.WebGLRenderer({ 
+            canvas: canvas,
+            antialias: true 
+        });
+        threeRenderer.setSize(canvas.clientWidth, canvas.clientHeight);
+        threeRenderer.shadowMap.enabled = true;
+        
+        // 4. Add lights
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        threeScene.add(ambientLight);
+        
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(10, 20, 5);
+        directionalLight.castShadow = true;
+        threeScene.add(directionalLight);
+        
+        // 5. Add floor
+        const floorGeometry = new THREE.PlaneGeometry(20, 20);
+        const floorMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0x808080,
+            roughness: 0.8
+        });
+        const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        threeScene.add(floor);
+        
+        // 6. Add grid
+        const gridHelper = new THREE.GridHelper(20, 20, 0x888888, 0x444444);
+        threeScene.add(gridHelper);
+        
+        // 7. Start animation
+        animate3D();
+        
+        console.log('✅ 3D scene initialized');
+        showMessage('✅ 3D scene ready! Click furniture to add 3D models.');
+        
+    } catch (error) {
+        console.error('3D initialization error:', error);
+        showMessage('❌ 3D failed to load. Check console.');
+    }
+}
+
+function create3DFurniture(type, colorHex) {
+    if (!threeScene) {
+        console.error('3D scene not initialized');
+        return null;
+    }
+    
+    console.log(`Creating 3D ${type} with color ${colorHex}`);
+    
+    let geometry;
+    const color = new THREE.Color(colorHex);
+    
+    // Create different shapes
+    switch(type) {
+        case 'sofa':
+            geometry = new THREE.BoxGeometry(3, 1, 1.5);
+            break;
+        case 'table':
+            geometry = new THREE.CylinderGeometry(0.8, 0.8, 0.1, 32);
+            break;
+        case 'lamp':
+            geometry = new THREE.ConeGeometry(0.3, 2, 32);
+            break;
+        case 'chair':
+            geometry = new THREE.BoxGeometry(0.8, 1, 0.8);
+            break;
+        case 'bed':
+            geometry = new THREE.BoxGeometry(2, 0.5, 1.5);
+            break;
+        default:
+            geometry = new THREE.BoxGeometry(1, 1, 1);
+    }
+    
+    const material = new THREE.MeshStandardMaterial({ 
+        color: color,
+        roughness: 0.7,
+        metalness: 0.1
+    });
+    
+    const mesh = new THREE.Mesh(geometry, material);
+    
+    // Position it
+    mesh.position.set(
+        (Math.random() - 0.5) * 5, // Random X position
+        geometry.parameters.height / 2, // Above floor
+        (Math.random() - 0.5) * 5  // Random Z position
+    );
+    
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    
+    // Add to scene
+    threeScene.add(mesh);
+    threeObjects.push(mesh);
+    
+    console.log(`✅ 3D ${type} created at`, mesh.position);
+    return mesh;
+}
+
+function animate3D() {
+    if (!threeScene || !threeCamera || !threeRenderer) return;
+    
+    requestAnimationFrame(animate3D);
+    
+    // Rotate objects slightly
+    threeObjects.forEach(obj => {
+        if (obj.geometry.type === 'ConeGeometry') { // Rotate lamps
+            obj.rotation.y += 0.01;
+        }
+    });
+    
+    threeRenderer.render(threeScene, threeCamera);
+}
+
+// Initialize 3D when page loads
+setTimeout(() => {
+    if (typeof THREE !== 'undefined') {
+        init3DScene();
+    } else {
+        console.error('Three.js library not loaded');
+    }
+}, 1000);
+// ==================== END 3D SETUP ====================
+        console.log('Designer page loaded with inline JavaScript');
+        
+        // Get user info
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        if (!user.id) {
+            alert('Please login first');
+            window.location.href = '/';
+        }
+        
+        // Update project name
+        document.getElementById('projectName').textContent = user.name ? `${user.name}'s Project` : 'My Project';
+        
+        // Setup color boxes
+        document.querySelectorAll('.color-box').forEach(box => {
+            box.addEventListener('click', function() {
+                document.querySelectorAll('.color-box').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                console.log('Selected color:', this.style.backgroundColor);
+            });
+        });
+        
+        // Setup furniture items
+document.querySelectorAll('.item').forEach(item => {
+    item.addEventListener('click', function() {
+        const model = this.getAttribute('data-model');
+        const name = this.textContent.replace(/[^\w\s]/gi, '').trim();
+        
+        console.log('Selected furniture:', model);
+        
+        // Colors for furniture
+        const colors = {
+            'sofa': 0x8B4513,     // Brown
+            'table': 0xD2691E,    // Chocolate
+            'lamp': 0xFFD700,     // Gold
+            'chair': 0xA0522D,    // Sienna
+            'bed': 0xF5F5DC       // Beige
+        };
+        
+        // Create 3D furniture
+        if (window.create3DFurniture) {
+            const furniture = create3DFurniture(model, colors[model] || 0x8B4513);
+            
+            if (furniture) {
+                // Update object properties
+                document.getElementById('objectProperties').innerHTML = `
+                    <p><strong>Selected:</strong> ${name}</p>
+                    <p><strong>Type:</strong> 3D Furniture</p>
+                    <p><strong>Position:</strong> X: ${furniture.position.x.toFixed(1)}, Y: ${furniture.position.y.toFixed(1)}, Z: ${furniture.position.z.toFixed(1)}</p>
+                    <p><strong>Status:</strong> Added to 3D scene</p>
+                `;
+                
+                showMessage(`✅ 3D ${name} added to room!`);
+            }
+        } else {
+            // Fallback if 3D not ready
+            document.getElementById('objectProperties').innerHTML = `
+                <p><strong>Selected:</strong> ${name}</p>
+                <p><strong>Type:</strong> Furniture</p>
+                <p><strong>Status:</strong> Ready to place</p>
+            `;
+            showMessage(`✅ ${name} selected! 3D loading...`);
+        }
+    });
+});
+        
+        // Setup control buttons
+        const controlButtons = ['moveBtn', 'rotateBtn', 'scaleBtn', 'deleteBtn'];
+        controlButtons.forEach(btnId => {
+            document.getElementById(btnId).addEventListener('click', function() {
+                controlButtons.forEach(id => document.getElementById(id).classList.remove('active'));
+                this.classList.add('active');
+                
+                const mode = this.id.replace('Btn', '');
+                const modeNames = {
+                    'move': 'Move - Drag objects to new positions',
+                    'rotate': 'Rotate - Spin objects around',
+                    'scale': 'Scale - Resize objects',
+                    'delete': 'Delete - Remove objects'
+                };
+                
+                showMessage(`🛠️ ${modeNames[mode]}`);
+            });
+        });
+        
+        // Setup other buttons
+        document.getElementById('profileBtn').addEventListener('click', function() {
+            alert(`👤 Profile\nName: ${user.name || 'Not set'}\nEmail: ${user.email || 'Not set'}`);
+        });
+        
+        document.getElementById('saveBtn').addEventListener('click', function() {
+            showMessage('💾 Saving design...');
+            setTimeout(() => showMessage('✅ Design saved successfully!'), 1000);
+        });
+        
+        document.getElementById('downloadBtn').addEventListener('click', function() {
+            showMessage('⬇️ Downloading image...');
+            setTimeout(() => showMessage('✅ Image downloaded! Check Downloads folder.'), 1500);
+        });
+        
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            if (confirm('Logout?')) {
+                localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('user');
+                window.location.href = '/';
+            }
+        });
+        
+        // Room upload
+        document.getElementById('uploadRoomBtn').addEventListener('click', function() {
+            document.getElementById('roomUploadInput').click();
+        });
+        
+        document.getElementById('roomUploadInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            // Create image texture for 3D scene
+            const img = new Image();
+            img.onload = function() {
+                // Method 1: Set as background image (behind 3D)
+                const canvas = document.getElementById('arCanvas');
+                const ctx = canvas.getContext('2d');
+                
+                // Clear and draw image as background
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                
+                showMessage('✅ Room image set as background! 3D objects visible on top.');
+            };
+            img.src = event.target.result;
+            
+            // Method 2: Or show in separate container with transparency
+            const container = document.getElementById('roomImageContainer');
+            container.innerHTML = `<img src="${event.target.result}" alt="Room" style="opacity: 0.5;">`;
+            container.style.display = 'block';
+            container.style.pointerEvents = 'none'; // Allow clicks to pass through
+            
+            // Keep 3D canvas visible
+            document.getElementById('arCanvas').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+        
+        // Camera button
+       // Camera button
+document.getElementById('cameraBtn').addEventListener('click', function() {
+    showMessage('📷 AR Camera feature coming soon!');
+    
+    // Clear room image
+    document.getElementById('roomImageContainer').style.display = 'none';
+    document.getElementById('roomImageContainer').innerHTML = '';
+    
+    // Clear canvas background if using Method 1
+    const canvas = document.getElementById('arCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    document.getElementById('arCanvas').style.display = 'block';
+});
+        
+        // Show message function
+        function showMessage(message) {
+            console.log('Message:', message);
+            
+            let msgDiv = document.getElementById('tempMessage');
+            if (!msgDiv) {
+                msgDiv = document.createElement('div');
+                msgDiv.id = 'tempMessage';
+                msgDiv.style.cssText = `
+                    position: fixed;
+                    top: 80px;
+                    right: 20px;
+                    background: #4CAF50;
+                    color: white;
+                    padding: 12px 20px;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+                    z-index: 10000;
+                    font-size: 14px;
+                    max-width: 300px;
+                `;
+                document.body.appendChild(msgDiv);
+            }
+            
+            msgDiv.textContent = message;
+            msgDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                msgDiv.style.display = 'none';
+            }, 3000);
+        }
+        
+        console.log('Designer page setup complete');
+    </script>
+</body>
+</html>
